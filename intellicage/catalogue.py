@@ -79,6 +79,12 @@ def default_analyses(tables: dict, settings: dict) -> list[dict]:
                 f'{label}: {noun} in each day / night cycle', unit, by='day',
                 plot='period_timecourse', paired_periods=periods, **options)
 
+    for direction in ('In', 'Out'):
+        for metric, label, unit in [('passages_n', 'number of passages', 'Passages (n)'),
+                                   ('passage_duration_total_s', 'total passage duration', 'Duration (s)'),
+                                   ('passage_duration_mean_s', 'mean passage duration', 'Mean duration (s)')]:
+            add('gate_passages', metric, 'AnimalGate passages', f'AnimalGate {direction}: {label}', unit,
+                by='Address', filter={'Direction': direction}, name=f'gate_passages_{direction.lower()}_{metric}')
     gate_filter = {'paired': True} if settings.get('gate_complete_only') else {}
     add('gate_sessions', None, 'AnimalGate', 'AnimalGate sessions', 'Mouse', plot='gate_raster', filter=gate_filter)
     for value, title, unit in [('gate_sessions_n', 'AnimalGate: number of sessions', 'Sessions (n)'),

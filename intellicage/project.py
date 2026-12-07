@@ -62,12 +62,19 @@ def unpack(data: bytes, destination: Path) -> list[Path]:
 
 
 def discover(root: Path) -> list[dict]:
-    folders = sorted({p.parent for p in root.rglob('Visit.txt')})
+    folders = {p.parent for p in root.rglob('Visit.txt')}
+    from .gate_io import gate_file
+    for candidate in root.rglob('Session.*'):
+        if candidate.name in ('Session.txt', 'Session.csv') and gate_file(candidate.parent):
+            if candidate.parent.name != 'AnimalGate' or candidate.parent.parent not in folders:
+                folders.add(candidate.parent)
+    folders = sorted(folders)
     if not folders:
         raise ValueError('No IntelliCage Visit.txt files found')
     result = []
     for folder in folders:
-        missing = [name for name in ['Animal.txt', 'Nosepoke.txt', 'Sessions.txt'] if not (folder / name).is_file()]
+        missing = [name for name in ['Animal.txt', 'Nosepoke.txt', 'Sessions.txt']
+                   if (folder / 'Visit.txt').is_file() and not (folder / name).is_file()]
         if missing:
             raise ValueError(f'{folder.name}: missing {", ".join(missing)}')
         result.append({'path': str(folder), **folder_labels(folder)})
@@ -253,7 +260,7 @@ class Project:
             for i, ds in enumerate(self.datasets):
                 prefix = f'inputs/{i}'
                 cfg['datasets'][i]['path'] = prefix
-                for path in sorted(ds.path.rglob('*.txt')):
+                for path in ds.input_files():
                     archive.write(path, f'{prefix}/{path.relative_to(ds.path).as_posix()}')
             manifest = {'format': 'intellicage-project', 'version': 1, 'display_version': 1, 'config': cfg,
                         'provenance': run_metadata(self.datasets, self.configuration())}

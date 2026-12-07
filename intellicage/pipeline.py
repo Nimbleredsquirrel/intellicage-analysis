@@ -17,6 +17,7 @@ import yaml
 from . import metrics as M, plots as P, stats as S
 from .catalogue import analysis_name, default_analyses
 from .io import Dataset, load_dataset
+from .gate_io import passage_summary, source_table
 from .metadata import resolve_labels, validate_labels
 from .selection import present_groups, select_data
 from .timebins import period_windows
@@ -93,6 +94,14 @@ def build_tables(datasets: list[Dataset], settings: dict) -> dict[str, pl.DataFr
     validate_settings(settings)
     out = {t: [] for t in TABLES}
     for ds in datasets:
+        for name, source in ds.source_tables.items():
+            table = ds.tag(source_table(source, ds.animals.schema['Animal']))
+            out.setdefault(name, []).append(table)
+        if not ds.visits_available:
+            out['mouse_summary'].append(ds.tag(ds.animals.rename({'Animal': 'animal'})))
+            if ds.gate_sessions.height:
+                out.setdefault('gate_passages', []).append(ds.tag(passage_summary(ds.gate_sessions)))
+            continue
         summary = M.mouse_summary(ds)
         hourly = M.activity_hourly(ds, settings['light_on'], settings['light_off'])
         elapsed = M.activity_hourly(ds, settings['light_on'], settings['light_off'], align='phase')
@@ -295,7 +304,7 @@ def run_metadata(datasets, cfg):
     sources = []
     for ds in datasets:
         files = {str(p.relative_to(ds.path)): hashlib.sha256(p.read_bytes()).hexdigest()
-                 for p in sorted(ds.path.rglob('*.txt'))}
+                 for p in ds.input_files()}
         sources.append({'group': ds.group, 'lot': ds.lot, 'phase': ds.phase, 'path': str(ds.path),
                         'start': str(ds.start), 'end': str(ds.end), 'mice': ds.animals['Animal'].to_list(),
                         'learning': ds.learning, 'warnings': ds.warnings, 'sha256': files})

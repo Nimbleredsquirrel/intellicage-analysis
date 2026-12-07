@@ -27,8 +27,11 @@ def select_data(df: pl.DataFrame, analysis: dict, groups: list[str], selection: 
     for mouse in excluded:
         if not isinstance(mouse, dict) or set(mouse) != set(MOUSE_KEYS):
             raise ValueError("Each excluded mouse needs group, lot and animal")
-        if not isinstance(mouse["animal"], int) or isinstance(mouse["animal"], bool):
-            raise ValueError("Excluded animal ids must be integers")
+        animal = mouse['animal']
+        valid = isinstance(animal, int) and not isinstance(animal, bool)
+        valid = valid or (isinstance(animal, str) and bool(animal.strip()) and df.schema['animal'] == pl.String)
+        if not valid:
+            raise ValueError('Excluded animal ids must match the animal identifiers in the table')
     if excluded:
         keys = pl.DataFrame(excluded, schema={k: df.schema[k] for k in MOUSE_KEYS})
         df = df.join(keys.unique(), on=list(MOUSE_KEYS), how="anti", maintain_order="left")

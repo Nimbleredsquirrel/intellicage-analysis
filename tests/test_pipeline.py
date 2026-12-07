@@ -23,7 +23,8 @@ def test_full_run_produces_report_without_changing_exports(tmp_path, config, dat
     out = run(path)
     assert fingerprint() == before
     assert (out / "report.html").exists()
-    assert len(list((out / "tables").glob("*.csv"))) == 12
+    assert {p.stem for p in (out / 'tables').glob('*.csv')} == set(build_tables(datasets, DEFAULT_SETTINGS))
+    assert (out / 'tables/gate_source_records.csv').is_file()
     assert not list((out / "figures/png").glob("*.png"))
     assert len(list((out / "figures/html").glob("*.html"))) == 5
     assert (out / "figures/html/plotly.min.js").exists()

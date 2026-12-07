@@ -97,10 +97,15 @@ def test_inconsistent_counts_are_reported(export_factory):
     assert len(ds.warnings) == 2
 
 
-@pytest.mark.parametrize('column,value,match',[('Start','bad','invalid AnimalGate'),('End','2000-01-01 00:00:00.000','negative AnimalGate')])
-def test_invalid_gate_records_are_rejected(export_factory,column,value,match):
+@pytest.mark.parametrize('column,value',[('Start','bad'),('End','2000-01-01 00:00:00.000')])
+def test_invalid_gate_intervals_leave_visit_analysis_available(export_factory,column,value):
     import polars as pl
     path=export_factory()
     file=path/'AnimalGate/Session.txt'
     pl.read_csv(file,separator='\t').with_columns(pl.lit(value).alias(column)).write_csv(file,separator='\t')
-    with pytest.raises(ValueError,match=match): load_dataset(path,group='a')
+    ds = load_dataset(path, group='a')
+    assert ds.visits.height == 12
+    assert ds.gate_sessions.is_empty()
+    assert ds.source_tables['gate_source_records'].height == 12
+    assert set(ds.source_tables['gate_source_records']['import_status']) == {'invalid interval'}
+    assert any('invalid interval' in note for note in ds.warnings)

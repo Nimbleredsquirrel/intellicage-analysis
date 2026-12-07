@@ -95,7 +95,8 @@ def test_export_contains_all_graph_data_stats_and_edits(project):
     with zipfile.ZipFile(io.BytesIO(project.export())) as archive:
         names=archive.namelist()
         assert len([n for n in names if n.startswith('chart_data/')]) == len(project.analyses)
-        assert len([n for n in names if n.startswith('tables/')]) == 12
+        assert len([n for n in names if n.startswith('tables/')]) == len(project.tables)
+        assert 'tables/gate_source_records.csv' in names
         figure=json.loads(archive.read(f'figures/json/{name}.json'))
         assert figure['layout']['title']['text'] == 'saved graph'
         assert 'figures/html/plotly.min.js' in names

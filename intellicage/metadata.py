@@ -40,7 +40,13 @@ def validate_labels(spec: dict):
 
 
 def group_hint(folder: Path) -> str:
-    animals = pl.read_csv(folder / 'Animal.txt', separator='\t', infer_schema_length=0)
+    from .gate_io import gate_file, read_table
+    source = folder / 'Animal.txt'
+    if not source.is_file():
+        source = gate_file(folder)
+    if source is None:
+        return ''
+    animals = read_table(source)
     if 'Group' not in animals.columns:
         return ''
     groups = animals['Group'].drop_nulls().str.strip_chars().unique().to_list()
